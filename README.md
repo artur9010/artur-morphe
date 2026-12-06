@@ -26,6 +26,13 @@ patch skips both (`setMapStyle` and `setMapType`) and lets Mapbox use its defaul
 must be installed and visible to the app; without it the original loader runs and the map stays
 black rather than crashing.
 
+**Requirements:** [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) 7.0.0 or later, installed as
+`app.revanced.android.gms`.
+
+**Credits:** the MicroG-RE maps approach is based on the *MicroG-RE maps support* patch from
+[RikoDEV/morphed-pl](https://github.com/RikoDEV/morphed-pl). That patch is **not** required and must
+not be applied together with this one; this repository contains its own Glovo-specific version.
+
 
 ## 📦 Usage
 
