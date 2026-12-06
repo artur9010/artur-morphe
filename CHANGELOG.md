@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/artur9010/artur-morphe/compare/v1.2.0...v1.3.0) (2026-12-06)
+
+### ✨ New Features
+
+* skip Glovo splash intro ([ae110c3](https://github.com/artur9010/artur-morphe/commit/ae110c3ad4d0741da275a066eb7b7304fe3f7f4cc4ffa716e02c3d8861b07576))
+
 ## [1.2.0](https://github.com/artur9010/artur-morphe/compare/v1.1.0...v1.2.0) (2026-12-06)
 
 ### ✨ New Features
