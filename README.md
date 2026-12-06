@@ -20,10 +20,11 @@ classes are R8-obfuscated and their names change on every release.
 
 The map is black in any re-signed build because Glovo's Google Maps API key is restricted to
 Glovo's release signing certificate. The MicroG-RE patch avoids the key check by using MicroG-RE's
-renderer instead of Google's. Mapbox (MapLibre), MicroG-RE's default renderer, crashes on Glovo's
-`setMapStyle` call, so the extension forces MicroG-RE's VTM renderer. MicroG-RE must be installed
-and visible to the app; without it the original loader runs and the map stays black rather than
-crashing.
+renderer instead of Google's. MicroG-RE uses its Mapbox (MapLibre) renderer with the live
+OpenFreeMap style. Glovo's custom style and map type calls crash MicroG-RE's Mapbox renderer, so the
+patch skips both (`setMapStyle` and `setMapType`) and lets Mapbox use its default style. MicroG-RE
+must be installed and visible to the app; without it the original loader runs and the map stays
+black rather than crashing.
 
 
 ## 📦 Usage

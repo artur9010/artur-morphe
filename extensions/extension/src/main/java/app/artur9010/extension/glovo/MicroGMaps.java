@@ -20,9 +20,7 @@ import android.util.Log;
  * <p>MicroG-RE's {@code CreatorImpl} chooses the renderer from the {@code pref_map_engine}
  * preference of the process it runs in. When loaded into another app it reads that app's
  * preferences, not MicroG-RE's own, so the renderer selected in MicroG-RE's settings has no effect.
- * Mapbox (MapLibre), the default, crashes on Glovo's {@code setMapStyle} call. This extension writes
- * {@code vtm} into the host app's preferences before {@code CreatorImpl} is instantiated, so
- * MicroG-RE uses its VTM (OpenStreetMap) renderer instead.
+ * This extension pins Mapbox (MapLibre) explicitly, overriding a stale value from an older build.
  *
  * <p>When MicroG-RE is missing, too old, or cannot be seen, this returns {@code null} and the
  * original loader runs, which makes the patch a no-op on such a device.
@@ -41,8 +39,8 @@ public final class MicroGMaps {
     /** The MicroG-RE preference that selects the map renderer. */
     private static final String PREF_MAP_ENGINE = "pref_map_engine";
 
-    /** MicroG-RE's VTM renderer, which does not crash on Glovo's custom map style. */
-    private static final String MAP_ENGINE_VTM = "vtm";
+    /** MicroG-RE's default Mapbox renderer, which uses OpenFreeMap's live vector tiles. */
+    private static final String MAP_ENGINE_MAPBOX = "mapbox";
 
     private static final Object LOCK = new Object();
 
@@ -86,10 +84,10 @@ public final class MicroGMaps {
                 SharedPreferences prefs = context.getSharedPreferences(
                         context.getPackageName() + "_preferences",
                         Context.MODE_PRIVATE);
-                prefs.edit().putString(PREF_MAP_ENGINE, MAP_ENGINE_VTM).apply();
+                prefs.edit().putString(PREF_MAP_ENGINE, MAP_ENGINE_MAPBOX).apply();
 
                 cached = microG;
-                Log.i(TAG, "Loading maps from MicroG-RE with the VTM renderer");
+                Log.i(TAG, "Loading maps from MicroG-RE with the Mapbox renderer");
             } catch (Throwable t) {
                 // Not installed, not visible (missing <queries> entry), or too old.
                 cached = null;

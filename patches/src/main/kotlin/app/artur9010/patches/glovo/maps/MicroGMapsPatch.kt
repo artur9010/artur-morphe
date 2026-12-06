@@ -1,6 +1,7 @@
 package app.artur9010.patches.glovo.maps
 
 import app.artur9010.patches.shared.Constants.COMPATIBILITY_GLOVO
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -9,8 +10,10 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
@@ -29,6 +32,22 @@ private const val MAPS_LOADER_METHOD = "b"
 
 private const val MAPS_DYNAMITE = "com.google.android.gms.maps_dynamite"
 private const val MAPS_CORE_DYNAMITE = "com.google.android.gms.maps_core_dynamite"
+
+/**
+ * Glovo's GoogleMap wrapper. Its `j(MapStyleOptions)` is `setMapStyle`, which crashes MicroG-RE's
+ * Mapbox renderer when annotations already exist. Skipping the custom style lets Mapbox use its
+ * default OpenFreeMap style instead.
+ */
+private const val MAP_WRAPPER_CLASS = "Lrrc;"
+private const val MAP_STYLE_METHOD = "j"
+private const val MAP_STYLE_OPTIONS = "Lhlh;"
+
+/**
+ * Glovo's map-options callback. Its `setMapType` branch calls the delegate directly, so it is not
+ * covered by the wrapper above and needs its own guard.
+ */
+private const val MAP_OPTIONS_CALLBACK = "Lfmh;"
+private const val MAP_TYPE_ARGUMENT = "Lrlh;"
 
 /**
  * Lets the app see MicroG-RE. Apps targeting SDK 30+ get "package not found" for packages that are
@@ -64,19 +83,19 @@ private val microGPackageVisibilityPatch = patch {
 }
 
 /**
- * Draws Google Maps with MicroG-RE's renderer instead of the Google one, which needs no API key and
- * does not check the app's signing certificate. Fixes the black map in a re-signed app.
+ * Draws Google Maps with MicroG-RE's Mapbox renderer instead of the Google one, which needs no API
+ * key and does not check the app's signing certificate. Fixes the black map in a re-signed app.
  *
  * MicroG-RE must be installed. If it is missing or too old, the extension lets the original loader
  * run, so the app falls back to Play Services and the map stays black rather than crashing.
  *
- * The Mapbox (MapLibre) renderer crashes on Glovo's `setMapStyle` call, so the extension forces
- * MicroG-RE's VTM renderer.
+ * Glovo's custom map style crashes MicroG-RE's Mapbox renderer (`reorderTileOverlays` dereferences
+ * an annotation layer that was never created), so the client's `setMapStyle` call is left out.
  */
 @Suppress("unused")
 val microGMapsPatch = patch(
     name = "MicroG-RE maps support",
-    description = "Draws Google Maps with MicroG-RE's VTM renderer, which needs no API key and " +
+    description = "Draws Google Maps with MicroG-RE's Mapbox renderer, which needs no API key and " +
         "does not check the app's signing certificate. Fixes the black map in a re-signed app. " +
         "Needs MicroG-RE 7.0.0 or later installed. Without it the app keeps using Google Play Services.",
 ) {
@@ -114,6 +133,39 @@ val microGMapsPatch = patch(
             """.trimIndent(),
             ExternalLabel("original", loader.getInstruction(0)),
         )
+
+        // Glovo applies a custom map style; MicroG-RE's Mapbox renderer crashes in that path when
+        // markers or other annotations already exist. Leaving it out makes Mapbox use its default.
+        val setMapStyle = mutableClassDefBy(MAP_WRAPPER_CLASS).methods.singleOrNull { method ->
+            method.name == MAP_STYLE_METHOD &&
+                method.returnType == "V" &&
+                method.parameterTypes.map { it.toString() } == listOf(MAP_STYLE_OPTIONS)
+        } ?: throw PatchException(
+            "Could not find $MAP_WRAPPER_CLASS->$MAP_STYLE_METHOD($MAP_STYLE_OPTIONS)V. " +
+                "The app version is probably not supported.",
+        )
+        setMapStyle.addInstructions(0, "    return-void")
+
+        // setMapType also calls applyMapStyle and hits the same Mapbox crash. The callback writes
+        // the int and sends the transaction directly; return the callback's sentinel before it does.
+        val mapOptions = mutableClassDefBy(MAP_OPTIONS_CALLBACK).methods.singleOrNull { method ->
+            method.name == "invoke" &&
+                method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
+        } ?: throw PatchException(
+            "Could not find $MAP_OPTIONS_CALLBACK->invoke(Object, Object)Object. " +
+                "The app version is probably not supported.",
+        )
+        val mapTypeIndex = mapOptions.implementation!!.instructions.indexOfFirst { instruction ->
+            instruction.opcode == Opcode.CHECK_CAST &&
+                ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type == MAP_TYPE_ARGUMENT
+        }
+        if (mapTypeIndex < 0) {
+            throw PatchException(
+                "Could not find the setMapType branch in $MAP_OPTIONS_CALLBACK->invoke. " +
+                    "The app version is probably not supported.",
+            )
+        }
+        mapOptions.addInstructions(mapTypeIndex, "    return-object v4")
     }
 }
 
