@@ -4,7 +4,11 @@ Notes for anyone (human or agent) working on these Morphe patches.
 
 > **Keep this file up to date.** Any change that affects the build, release process, patch
 > targets, conventions, or the non-obvious Glovo behaviour described here must update this file in
-> the same commit. Stale notes are worse than no notes.
+> the same change. Stale notes are worse than no notes.
+
+> **Never commit or push without the user's explicit approval.** Make the change, build/test it,
+> then stop and wait for an explicit "commit" / "push" instruction. This applies to every change,
+> including documentation and AGENTS.md itself.
 
 ## 1. What this repo is
 
@@ -235,6 +239,8 @@ compatibility target together.
 
 ## 7. Git and release
 
+- **No commits or pushes without explicit user approval.** Prepare and verify the change, then
+  stop and wait for the user to say "commit" / "push".
 - Default branch: **main**. `dev` exists so semantic-release's back-merge succeeds; releases are
   cut from `main`.
 - Use semantic commits:
