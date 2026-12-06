@@ -1,3 +1,14 @@
+## [1.1.0](https://github.com/artur9010/artur-morphe/compare/v1.0.0...v1.1.0) (2026-12-06)
+
+### ✨ New Features
+
+* add MicroG-RE maps support for Glovo ([f6e863f](https://github.com/artur9010/artur-morphe/commit/f6e863fde695ad4fcf4e5b046bc44fbc114a0f549bb9878a790f3e7603fd5052))
+
+### 🐛 Bug Fixes
+
+* declare extension dex dependency for sourcesJar ([5ec69c1](https://github.com/artur9010/artur-morphe/commit/5ec69c1587903960f715b55d7398819c42ea1c253b233bb14860fc964d423092))
+* render Glovo maps with MicroG-RE Mapbox renderer ([883db62](https://github.com/artur9010/artur-morphe/commit/883db62cfe2acdd79ca99464e542d4f217ae705e83213b255b85fa2b76c55545))
+
 ## 1.0.0 (2026-12-06)
 
 ### ✨ New Features

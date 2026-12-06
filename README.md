@@ -7,11 +7,11 @@ A small, personal collection of [Morphe](https://morphe.software) patches for ap
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/artur9010/artur-morphe/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/artur9010/artur-morphe/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Glovo**](PATCHES.md#glovo-comglovo) | 1 | `2026.49.0` | [`com.glovo`](https://play.google.com/store/apps/details?id=com.glovo) |
+| 1 | [**Glovo**](PATCHES.md#glovo-comglovo) | 2 | `2026.49.0` | [`com.glovo`](https://play.google.com/store/apps/details?id=com.glovo) |
 <!-- PATCHES_END -->
 
 Supported app version: **2026.49.0** (`com.glovo`, version code `430120`), distributed as an
