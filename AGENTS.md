@@ -201,22 +201,6 @@ Kept working on purpose:
 APK are 3-D Secure payment proxies, Android `ImageProxy`/camera proxies, and generic HTTP proxy
 handling. Do not invent a "residential proxy" blocker.
 
-### Checkout tip — attempted and dropped
-
-A "Hide tip before delivery" patch was attempted and removed. Summary so nobody repeats it:
-
-- The checkout tip is **not** the BDUI `CHECKOUT_COURIER_TIPPING`/`k45` path.
-- `k45` is mapped by `Lv05.b`, but the active mapper array does not instantiate the `v05` branch
-  that handles `k45`; it is dead code in this build.
-- `Lwz4.b` handles `CheckoutSummaryDto` (`Ljp5;`) and the time selector (`Lit5;`), not the tip.
-- The legacy checkout builds its UI through `cm5` → `ny10.v0(...)` → `wr5`; the tip is not
-  cleanly isolated in any of the obvious `i25` models.
-- Hiding the tip would also risk blocking checkout, and the target mapping is not stable enough to
-  maintain. It was dropped deliberately.
-
-The Revolut Pay banner at the top of checkout is **not** patched. It is a checkout banner, and a
-generic banner filter would remove useful Prime/promo information too.
-
 ## 6. Testing workflow
 
 There is no committed instrumentation. The local verification harness (when present) does:
