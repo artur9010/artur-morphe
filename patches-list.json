@@ -1,5 +1,38 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.0.0",
-  "patches": []
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Hide ads",
+      "description": "Removes the advertising components from the home feed and other BDUI screens, the sticky ad bar and the ad slot on the ongoing order screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.glovo",
+          "name": "Glovo",
+          "description": "Food, groceries and courier delivery",
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFC333",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.49.0",
+              "versionCodes": {
+                "ARM64_V8A": 430120,
+                "ARMEABI_V7A": 430120,
+                "X86_64": 430120,
+                "X86": 430120
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
 }

@@ -7,17 +7,11 @@ A small, personal collection of [Morphe](https://morphe.software) patches for ap
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
+> **[v1.0.0](https://github.com/artur9010/artur-morphe/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-### Glovo
-
-| Patch | Description | Default |
-| --- | --- | --- |
-| Hide ads | Removes the `ADS_*` BDUI components from the home feed and other screens, the `SHOW_ADS_STICKY_BAR` action and the ad slot on the ongoing order screen. | ✅ |
-
-Supported app version: **2026.49.0** (`com.glovo`, version code `430120`), distributed as an
-**XAPK** on APKPure. The patches are pinned to this version and version code because Glovo's
-classes are R8-obfuscated and their names change on every release.
-
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**Glovo**](PATCHES.md#glovo-comglovo) | 1 | `2026.49.0` | [`com.glovo`](https://play.google.com/store/apps/details?id=com.glovo) |
 <!-- PATCHES_END -->
 
 ## 📦 Usage
