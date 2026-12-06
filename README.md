@@ -1,0 +1,105 @@
+# Artur Patches
+
+A small, personal collection of [Morphe](https://morphe.software) patches for apps I use.
+
+> These patches are not affiliated with or endorsed by the Morphe project.
+
+## 🩹 Patches
+
+<!-- PATCHES_START -->
+
+### Glovo
+
+| Patch | Description | Default |
+| --- | --- | --- |
+| Hide ads | Removes the `ADS_*` BDUI components from the home feed and other screens, the `SHOW_ADS_STICKY_BAR` action and the ad slot on the ongoing order screen. | ✅ |
+
+Supported app version: **2026.49.0** (`com.glovo`, version code `430120`), distributed as an
+**XAPK** on APKPure. The patches are pinned to this version and version code because Glovo's
+classes are R8-obfuscated and their names change on every release.
+
+<!-- PATCHES_END -->
+
+## 📦 Usage
+
+Add this source to Morphe Manager:
+
+```
+https://github.com/artur9010/artur-morphe
+```
+
+Or use the button below:
+
+<a href="https://morphe.software/add-source?github=artur9010/artur-morphe">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
+
+Select the **XAPK** of Glovo `2026.49.0` when the manager asks for the original file. The base
+APK alone is not enough: the XAPK contains the ABI and density splits and the manager needs the
+whole bundle.
+
+## 🛠️ Building
+
+The build uses the Morphe Gradle plugin and patcher, which are published to GitHub Packages and
+require a GitHub personal access token with the `read:packages` scope.
+
+1. Create a classic PAT with `read:packages` (no other scopes are needed).
+2. Put it in `~/.gradle/gradle.properties` (never commit it):
+
+   ```properties
+   gpr.user=<your-github-username>
+   gpr.key=<your-token>
+   ```
+
+3. Build the patch bundle:
+
+   ```sh
+   ./gradlew buildAndroid
+   ```
+
+   The result is `patches/build/libs/patches-<version>.mpp`. Apply it locally with Morphe
+   Desktop, or load it directly in Morphe Manager from a file.
+
+Checks (Android API level and patch list generation):
+
+```sh
+./gradlew check
+./gradlew generatePatchesList
+```
+
+## 🔍 What the patch does
+
+Glovo's feed is a backend-driven UI (BDUI). The backend sends typed components, the client
+deserializes them into obfuscated classes and resolves each class to a renderer through a single
+dispatcher:
+
+```
+Lnv9;->a(Lek6;)Lmi6;
+```
+
+The dispatcher already returns `null` for unknown components, and all callers treat a `null`
+renderer as "render nothing". The patch prepends `instance-of` checks for the seven ad component
+types (`ADS_BANNER`, `ADS_FEATURED_BANNER`, `ADS_ANIMATED_TEXT`, `ADS`, `ADS_COLOR`,
+`ADS_ANIMATION`, `ADS_IMAGE`) and returns `null` for them.
+
+The sticky ad bar is an action (`SHOW_ADS_STICKY_BAR` → `Lvrt;`) handled by the action dispatcher
+`Laf;->a(Lec;Lnv9;)Lya;`, which already returns `null` for unknown actions. The ongoing order
+screen adds `OngoingOrderAdsContainerFragment` from a single method
+(`Lbj30;->f(Landroidx/fragment/app/b0;Lrzy;Lcul;J)V`); the
+patch returns early, and the `wrap_content` container collapses.
+
+No ads are removed by hiding views: the ad components never get a renderer, and the ad fragment
+is never attached.
+
+## 🧹 Scope
+
+- The repository contains source code only. No APKs, XAPKs or other proprietary app artifacts
+  are redistributed here.
+- Only the patches listed above are maintained. Sponsored store tiles in search results are
+  real store entries, not ad components, and are intentionally not touched.
+- Because the target classes are obfuscated, a new Glovo release will usually need new class
+  names. Open an issue with the exact version code if the patch stops applying.
+
+## 📄 License
+
+GPLv3. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
