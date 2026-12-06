@@ -111,6 +111,10 @@ sourceSets["main"].resources.srcDir(extensionDexDir)
 tasks.named("processResources") {
     dependsOn(dexExtension)
 }
+// sourcesJar also packages the resources source set, so it consumes the generated extension dex.
+tasks.named("sourcesJar") {
+    dependsOn(dexExtension)
+}
 
 tasks {
     val patchesFile = jar.flatMap { it.archiveFile }
