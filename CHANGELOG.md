@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/artur9010/artur-morphe/compare/v1.1.0...v1.2.0) (2026-12-06)
+
+### ✨ New Features
+
+* disable Glovo telemetry ([308d781](https://github.com/artur9010/artur-morphe/commit/308d781a220f1ff7cab611f82ea42abad97219a1f0e2f04d09f250e0470a9c77))
+
 ## [1.1.0](https://github.com/artur9010/artur-morphe/compare/v1.0.0...v1.1.0) (2026-12-06)
 
 ### ✨ New Features
