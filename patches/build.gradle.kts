@@ -4,6 +4,7 @@ import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import com.android.tools.r8.utils.ArchiveResourceProvider
 import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
+import java.util.Properties
 
 plugins {
     // Fails the build if the patches file uses JDK APIs that do not exist on Android.
@@ -40,6 +41,75 @@ animalsniffer {
     // Checking only the compiled sources would miss bundled dependencies,
     // so the whole patches file is checked by checkAndroidApi below.
     sourceSets = emptyList()
+}
+
+// The extension is a plain Java class compiled against android.jar and dexed with D8. The
+// template's AGP extension module is not used because its aapt2 binary is a generic Linux
+// executable that cannot run on NixOS without nix-ld.
+val sdkDir = run {
+    val local = rootProject.file("local.properties")
+    val fromLocal = if (local.exists()) {
+        Properties().apply { local.inputStream().use { stream -> load(stream) } }.getProperty("sdk.dir")
+    } else {
+        null
+    }
+    fromLocal ?: System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
+        ?: error("Set sdk.dir in local.properties or ANDROID_HOME")
+}
+val androidJar = rootProject.file("$sdkDir/platforms/android-36/android.jar")
+val extensionSourceDir = rootProject.layout.projectDirectory.dir("extensions/extension/src/main/java")
+val extensionClassesDir = layout.buildDirectory.dir("extension/classes")
+val extensionDexDir = layout.buildDirectory.dir("extension/dex")
+
+val compileExtension = tasks.register<JavaCompile>("compileExtension") {
+    source(extensionSourceDir)
+    classpath = files(androidJar)
+    destinationDirectory.set(extensionClassesDir)
+    sourceCompatibility = JavaVersion.VERSION_17.toString()
+    targetCompatibility = JavaVersion.VERSION_17.toString()
+    options.encoding = "UTF-8"
+}
+
+val dexExtension = tasks.register("dexExtension") {
+    dependsOn(compileExtension)
+
+    inputs.dir(extensionClassesDir)
+    outputs.dir(extensionDexDir)
+
+    doLast {
+        val outputDir = extensionDexDir.get().asFile
+        outputDir.deleteRecursively()
+        outputDir.mkdirs()
+
+        val classFiles = extensionClassesDir.get().asFile
+            .walkTopDown()
+            .filter { it.isFile && it.extension == "class" }
+            .map { it.toPath() }
+            .toList()
+        check(classFiles.isNotEmpty()) { "No extension classes were compiled" }
+
+        D8.run(
+            D8Command.builder()
+                .addProgramFiles(classFiles)
+                .addClasspathFiles(androidJar.toPath())
+                .setMinApiLevel(23)
+                .setMode(CompilationMode.RELEASE)
+                .setOutput(outputDir.toPath(), OutputMode.DexIndexed)
+                .build()
+        )
+
+        val dex = outputDir.resolve("classes.dex")
+        val targetDir = outputDir.resolve("extensions")
+        targetDir.mkdirs()
+        check(dex.renameTo(targetDir.resolve("extension.mpe"))) {
+            "Could not move the extension dex to extensions/extension.mpe"
+        }
+    }
+}
+
+sourceSets["main"].resources.srcDir(extensionDexDir)
+tasks.named("processResources") {
+    dependsOn(dexExtension)
 }
 
 tasks {

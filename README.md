@@ -14,6 +14,18 @@ A small, personal collection of [Morphe](https://morphe.software) patches for ap
 | 1 | [**Glovo**](PATCHES.md#glovo-comglovo) | 1 | `2026.49.0` | [`com.glovo`](https://play.google.com/store/apps/details?id=com.glovo) |
 <!-- PATCHES_END -->
 
+Supported app version: **2026.49.0** (`com.glovo`, version code `430120`), distributed as an
+**XAPK** on APKPure. The patches are pinned to this version and version code because Glovo's
+classes are R8-obfuscated and their names change on every release.
+
+The map is black in any re-signed build because Glovo's Google Maps API key is restricted to
+Glovo's release signing certificate. The MicroG-RE patch avoids the key check by using MicroG-RE's
+renderer instead of Google's. Mapbox (MapLibre), MicroG-RE's default renderer, crashes on Glovo's
+`setMapStyle` call, so the extension forces MicroG-RE's VTM renderer. MicroG-RE must be installed
+and visible to the app; without it the original loader runs and the map stays black rather than
+crashing.
+
+
 ## 📦 Usage
 
 Add this source to Morphe Manager:
@@ -45,7 +57,14 @@ require a GitHub personal access token with the `read:packages` scope.
    gpr.key=<your-token>
    ```
 
-3. Build the patch bundle:
+3. The MicroG maps extension is compiled with `javac` and dexed with D8, not with AGP. Point
+   Gradle at an Android SDK that has platform 36 in `local.properties` (gitignored):
+
+   ```properties
+   sdk.dir=/path/to/Android/Sdk
+   ```
+
+4. Build the patch bundle:
 
    ```sh
    ./gradlew buildAndroid
