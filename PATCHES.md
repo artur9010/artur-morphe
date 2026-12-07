@@ -1,6 +1,18 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.3.0** (`main`) · **4 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.4.0** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
+
+---
+
+## Anker Make (com.oceanwing.FDMPrint)
+
+**Supported versions:** `v5.1.0_9454`
+
+| Patch | Details |
+|---|---|
+| **Disable telemetry** | Disables ShenCe (SensorsData) event reporting and the Firebase Analytics, Crashlytics, Performance and Sessions collection flags. Push notifications keep working; scheduled log uploads to Anker support are left alone. |
+| **Remove file handler registration** | Removes the VIEW intent filters of ReceiveFileActivity, so Anker Make stops offering itself in "Open with" for every file extension. Sharing files into the app keeps working. |
+| **Remove promotional popups** | Stops the CMS popups the app shows over the home screen after launch. The news center, firmware notices and the rest of the CMS content keep working. |
 
 ---
 

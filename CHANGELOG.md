@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/artur9010/artur-morphe/compare/v1.3.0...v1.4.0) (2026-12-07)
+
+### ✨ New Features
+
+* add Anker Make patches ([151321c](https://github.com/artur9010/artur-morphe/commit/151321cd8d4fd977e7298a97825aa2fd56ecd7de428af195da90e00255ab3225))
+
 ## [1.3.0](https://github.com/artur9010/artur-morphe/compare/v1.2.0...v1.3.0) (2026-12-06)
 
 ### ✨ New Features
