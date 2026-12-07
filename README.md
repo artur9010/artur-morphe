@@ -33,6 +33,18 @@ black rather than crashing.
 [RikoDEV/morphed-pl](https://github.com/RikoDEV/morphed-pl). That patch is **not** required and must
 not be applied together with this one; this repository contains its own Glovo-specific version.
 
+### Anker Make / eufyMake (`com.oceanwing.FDMPrint`)
+
+Supported version: **v5.1.0_9454** (version code `9454`), XAPK from APKPure. Patches: remove the
+fullscreen promotional popups shown over the home screen, disable telemetry (ShenCe/SensorsData and
+the Firebase collection flags, push notifications keep working), and drop the file handler
+registration that made the app appear in "Open with" for nearly every file type.
+
+This app is **Flutter, and its DEX is packed by Ijiami (爱加密)**, so there is no Java code to patch:
+the patches edit the manifest and string literals inside the Dart AOT snapshot (`libapp.so`). That
+cannot be verified statically, so treat them as experimental, and note that re-signing may trip the
+packer's own integrity checks.
+
 
 ## 📦 Usage
 
@@ -48,9 +60,9 @@ Or use the button below:
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-Select the **XAPK** of Glovo `2026.49.0` when the manager asks for the original file. The base
-APK alone is not enough: the XAPK contains the ABI and density splits and the manager needs the
-whole bundle.
+Select the **XAPK** of the supported version (Glovo `2026.49.0` or Anker Make `v5.1.0_9454`) when
+the manager asks for the original file. The base APK alone is not enough: the XAPK contains the ABI
+and density splits and the manager needs the whole bundle.
 
 ## 🛠️ Building
 

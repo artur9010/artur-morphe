@@ -12,8 +12,12 @@ Notes for anyone (human or agent) working on these Morphe patches.
 
 ## 1. What this repo is
 
-Morphe patches for the Glovo Android app (`com.glovo`), written against **Glovo 2026.49.0**,
-version code **430120**, distributed as an **XAPK** on APKPure.
+Morphe patches for the apps I use:
+
+- **Glovo** (`com.glovo`), written against **Glovo 2026.49.0**, version code **430120**,
+  distributed as an **XAPK** on APKPure.
+- **Anker Make / eufyMake** (`com.oceanwing.FDMPrint`), written against **v5.1.0_9454**,
+  version code **9454**, distributed as an **XAPK** on APKPure.
 
 The repository contains source code only. Never commit APKs, XAPKs, signing keys, keystores, API
 keys or other secrets.
@@ -26,6 +30,10 @@ patches/src/main/kotlin/app/artur9010/patches/
   glovo/ads/HideAdsPatch.kt
   glovo/maps/MicroGMapsPatch.kt
   glovo/telemetry/DisableTelemetryPatch.kt
+  eufymake/popups/DisablePromoPopupsPatch.kt
+  eufymake/telemetry/DisableTelemetryPatch.kt
+  eufymake/files/RemoveFileAssociationsPatch.kt
+  eufymake/shared/DartSnapshot.kt      # byte patching libapp.so string literals
 extensions/extension/src/main/java/app/artur9010/extension/glovo/MicroGMaps.java
 patches/build.gradle.kts               # also builds the extension dex (see below)
 settings.gradle.kts                    # plugin + repositories
@@ -109,7 +117,11 @@ match it.
 - **Internal helpers are nameless patches.** A `patch { ... }` with no name is not listed in Morphe
   Manager but still runs as a dependency.
 - **User-facing patches default on** unless they need user input (e.g. an API key). All current
-  Glovo patches are `default = true`.
+  Glovo and Anker Make patches are `default = true`.
+- **Dart literals are patched in place, same length only.** Anker Make is Flutter, so its patches
+  edit UTF-8 string literals in `libapp.so` through `DartSnapshot.replaceLiterals`, which refuses
+  a replacement of a different byte length and refuses a literal that does not occur exactly once.
+  Never relax either check: a shorter or longer replacement corrupts the snapshot layout.
 
 ### README / release files
 
@@ -205,7 +217,85 @@ Kept working on purpose:
 APK are 3-D Secure payment proxies, Android `ImageProxy`/camera proxies, and generic HTTP proxy
 handling. Do not invent a "residential proxy" blocker.
 
-## 6. Testing workflow
+## 6. Anker Make (eufyMake) reverse-engineering notes
+
+Package `com.oceanwing.FDMPrint`, version `v5.1.0_9454`, version code `9454`. The XAPK contains the
+base APK, 13 locale splits, an 178 MB `models` split (AI/print assets) and `config.arm64_v8a`
+(117 MB, all native libraries). Only **arm64-v8a** ships, so `libapp.so` exists at
+`lib/arm64-v8a/libapp.so` in the merged APK.
+
+### The app is Flutter, and the DEX is packed
+
+`classes.dex` in the base APK holds **60 classes**: an Ijiami (爱加密) shell plus R classes. The
+manifest declares `android:name="s.h.e.l.l.S"` and `android:componentFactory="s.h.e.l.l.A"`, and the
+APK ships `assets/ijiami.dat`, `assets/ijiami.ajm`, `assets/ijm_lib/**/libexec.so`,
+`libijmdetect-drisk.so` and `com.ijm.detect.drisk.*` components. The real Java (Firebase, ML Kit,
+Stripe, SensorsData, the Flutter embedding) is decrypted from `ijiami.dat` at runtime.
+
+**Consequences:** there is nothing meaningful to patch in smali. Do not add `classDef`-based
+patches for this app; they either fail or patch the shell. Undoing the packer is a separate
+research project, not a patch.
+
+### Everything else is Dart AOT
+
+`libapp.so` (36 MB) is a non-obfuscated Dart snapshot: class names, Dart file paths and string
+literals are all readable. That is what the patches use:
+
+- `DartSnapshot.replaceLiterals` rewrites a literal in place. The replacement **must be the same
+  byte length** and the original **must occur exactly once**; otherwise the patch throws. That is
+  the only integrity check available, so keep it.
+- The manifest is plain and can be edited normally (that is how the Firebase flags and the
+  `ReceiveFileActivity` intent filters are handled).
+
+### Promotional popups
+
+The fullscreen CMS popups are fetched from `app/news/get_popups`; clicking one is reported to
+`app/news/popup_record`. Related snapshot strings: `filterValidPopups`, `fetchPopups`,
+`_dismissAllPopups`, `_handlePopup`, `popup_id`/`popup_type`/`popup_name`, `trackClickPopupBuy`,
+`UVFirstPrintFloatingPopup`.
+
+The patch rewrites the fetch path to `app/news/off_popups` (same length), so the request 404s and
+nothing is rendered. It does not touch `app/news/popup_record`, the news center, firmware notices
+or the rest of the CMS (`/web/cms-proxy/common/content`, `MainCMSBanner`).
+
+If a build starts showing popups again while this patch applies cleanly, suspect a local cache of
+previously fetched popups before assuming the endpoint moved.
+
+### Telemetry
+
+The main tracker is **ShenCe / SensorsData**, driven from Dart through
+`sensors_analytics_flutter_plugin` (`fdm_base/data_center/sensors_analytics_manager.dart`) and
+backed by the Java SDK, whose auto-init provider is
+`com.sensorsdata.analytics.android.sdk.data.SensorsDataContentProvider`.
+
+The ingestion hosts are literals in the snapshot:
+
+```
+https://dts-log.anker.com/sa?project={default,production}
+https://dts-log-eu.anker.com/sa?project={default,production}
+```
+
+Each occurs exactly once. The patch rewrites `anker.com` to `anker.inv`, which does not resolve,
+so the SDK initialises but never uploads. Firebase Analytics/Crashlytics/Performance/Sessions are
+already declared off except `firebase_performance_*`, which the patch flips; **do not remove
+`FirebaseInitProvider`** or FCM push stops working. Log uploads to Anker support are left alone.
+
+### File handler registration
+
+`ReceiveFileActivity` declares two `VIEW` intent filters (`file` and `content` schemes). Their
+`<data>` elements are separate, so the wildcard `mimeType="*/*"` entry alone makes the app a
+candidate for almost every file the system can open. The patch removes those `VIEW` filters
+entirely; the OAuth `AlexaLinkActivity` https filter and the launcher stay.
+
+### Verification status
+
+The patches are verified statically: merge the XAPK with `ApkMerger`, run the patches, then check
+that `libapp.so` holds the new literals (and none of the old ones) and that the patched manifest has
+the filters and provider removed. They have **not** been confirmed on a device. Re-signing an
+Ijiami-protected build may itself trip the packer's integrity checks; if the app refuses to start
+after patching, that is the first thing to investigate.
+
+## 7. Testing workflow
 
 There is no committed instrumentation. The local verification harness (when present) does:
 
@@ -213,6 +303,20 @@ There is no committed instrumentation. The local verification harness (when pres
 2. load the produced `.mpp` with `loadPatchesFromJar` and run `Patcher`;
 3. disassemble the patched dex and assert the injected instructions;
 4. decode the patched manifest and assert metadata/provider changes.
+
+For Anker Make the same harness is enough up to step 2, but there is no dex to disassemble; assert
+on the patched archive instead:
+
+- `lib/arm64-v8a/libapp.so` contains the new literals (`app/news/off_popups`,
+  `dts-log.anker.inv`) and none of the old ones, and its size is unchanged;
+- the patched manifest no longer has the `ReceiveFileActivity` `VIEW` filters or the SensorsData
+  provider, and still has the launcher, the `AlexaLinkActivity` https filter and
+  `FirebaseInitProvider`.
+
+A cheap way to do that without a harness: merge and patch, then open the output with a zip reader
+and grep `libapp.so`; decode the manifest with any AXML parser (jadx refuses this APK because the
+embedded `res_editor_v1.zip` is mistaken for a Java archive, so extract `classes.dex` first or use
+a standalone parser).
 
 A quick manual check of the installed APK:
 
@@ -229,15 +333,33 @@ adb push patches/build/libs/patches-<v>.mpp /sdcard/Download/
 # import the file in Morphe Manager, apply all patches, install over the existing app
 ```
 
+**The device and its adb.** The test device is a Pixel 9 (`tokay`) reachable over paired wireless
+ADB at **`192.168.1.177:39929`** (the port changes when the pairing is renewed, so re-check it if
+`connect` fails):
+
+```sh
+ADB=/nix/store/4xbrjr4gck1i44cfsa7s5l8v16crwpp0-android-tools-37.0.0p1/bin/adb
+$ADB connect 192.168.1.177:39929
+$ADB devices -l
+$ADB push patches/build/libs/patches-<v>.mpp /sdcard/Download/
+$ADB shell sha256sum /sdcard/Download/patches-<v>.mpp   # compare with the local file
+```
+
+`~/Android/Sdk/platform-tools/adb` is a generic Linux binary and does **not** run on NixOS
+(`Could not start dynamically linked executable ... stub-ld`). Use the Nix-provided `android-tools`
+adb instead; the store path above is what was used, and if it is gone after an update,
+`nix-shell -p android-tools --run 'adb devices'` or
+`find /nix/store -maxdepth 4 -name adb -type f` finds a replacement.
+
+`frida-server` is not available on this non-rooted device, so nothing here can be done at runtime.
+
 Use the same signing key when reinstalling; a different key requires uninstalling and loses login.
-The device used during development was a Pixel 9 on wireless ADB. `adb` and `frida-server` are
-external tools; frida-server is not available on this non-rooted device.
 
 When a patch fails on a new Glovo version, the `PatchException` names the missing target. Re-open
 the new APK with jadx/apktool, find the replacement class/method, update the constants and the
 compatibility target together.
 
-## 7. Git and release
+## 8. Git and release
 
 - **No commits or pushes without explicit user approval.** Prepare and verify the change, then
   stop and wait for the user to say "commit" / "push".
@@ -252,21 +374,30 @@ compatibility target together.
 - The release asset is `patches-<version>.mpp`; `patches-list.json` and `patches-bundle.json` are
   generated.
 
-## 8. Security / hygiene
+## 9. Security / hygiene
 
 - Never commit `local.properties`, `~/.gradle/gradle.properties`, signing keys or API keys.
 - No proprietary APK/XAPK redistribution in the repo.
 - Do not add a dependency for something the standard library or existing patch code can do.
-- Keep patches scoped to Glovo; never weaken TLS, signature checks or app security controls.
+- Keep patches scoped to the app they target; never weaken TLS, signature checks or app security
+  controls. The Anker Make patches do not touch the Ijiami packer, the login flow or the printer
+  transport.
 
-## 9. When updating the app version
+## 10. When updating the app version
 
 1. Get the new official XAPK, read `manifest.json` for version name/code.
-2. Update `Constants.kt` (`AppTarget` and `versionCode`).
-3. Re-resolve obfuscated targets with jadx/apktool:
+2. Update `Constants.kt` (`AppTarget` and `versionCode`) for the affected app.
+3. Re-resolve obfuscated targets with jadx/apktool (Glovo):
    - ads: serial descriptors `ADS_*` and the dispatchers above;
    - maps: `Lms30;->b`, the `GoogleMap` wrapper and the map-options callback;
    - telemetry: third-party SDK classes are stable, app wrappers are not.
-4. Update every hardcoded class/method in the affected patch.
-5. Build, run the harness, install and test the changed feature.
-6. Update this file with any changed target or behaviour.
+4. For Anker Make, check instead that the constants still exist in `libapp.so` (they cannot be
+   renamed by R8, but Anker does move endpoints between releases):
+   - `app/news/get_popups` and the four `dts-log*.anker.com/sa?project=` URLs, each exactly once;
+   - the `ReceiveFileActivity` `VIEW` filters and the SensorsData provider in the manifest.
+5. Update every hardcoded literal/class in the affected patch.
+6. Build, run the harness, install and test the changed feature.
+7. Update this file with any changed target or behaviour.
+
+Note that the Anker Make lint will not tell you a literal moved: `DartSnapshot` fails loudly with
+the literal in the message, so a build that applies cleanly on the wrong version is impossible.

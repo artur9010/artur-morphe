@@ -22,4 +22,23 @@ object Constants {
             AppTarget(version = "2026.49.0", versionCode = 430120),
         ),
     )
+
+    /**
+     * Anker Make (eufyMake) ships as an XAPK with the arm64 split holding `libapp.so`.
+     *
+     * The app is written in Flutter and its DEX is encrypted by the Ijiami (爱加密) packer, so
+     * there is no smali to target. The patches edit the manifest and patch string literals in the
+     * Dart AOT snapshot, which is why the version is pinned to the build they were verified on.
+     */
+    val COMPATIBILITY_EUFYMAKE = Compatibility(
+        name = "Anker Make",
+        packageName = "com.oceanwing.FDMPrint",
+        description = "Control and print with Anker Make UV and 3D printers",
+        apkFileType = ApkFileType.XAPK,
+        // Background color of the Anker Make launcher icon.
+        appIconColor = 0x1C1C1E,
+        targets = listOf(
+            AppTarget(version = "v5.1.0_9454", versionCode = 9454),
+        ),
+    )
 }
